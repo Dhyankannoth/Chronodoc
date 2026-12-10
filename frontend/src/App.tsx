@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { FeaturesSection } from "@/components/features-section";
 import { Navbar } from "@/components/navbar";
 import { OrbitalHeroSection } from "@/components/ui/orbital-hero-section";
 
-/** True while the viewport is narrow. Drives the layout swap below. */
+// Tracks narrow viewport breakpoint for responsive hero layout
 function useNarrow(query = "(max-width: 767px)") {
   const [narrow, setNarrow] = useState(false);
   useEffect(() => {
@@ -58,6 +59,7 @@ export default function App() {
           </div>
         </OrbitalHeroSection>
       </section>
+      <FeaturesSection />
     </main>
   );
 }
