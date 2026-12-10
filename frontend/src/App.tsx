@@ -23,7 +23,7 @@ export default function App() {
     <main className="min-h-screen bg-black text-white">
       <section className="relative min-h-[100svh] w-full md:min-h-screen">
       <OrbitalHeroSection
-        focus={narrow ? [0.5, 0.86] : [0.74, 0.45]}
+        focus={narrow ? [0.5, 0.86] : [0.74, 0.48]}
         scrim={narrow ? "top" : "left"}
         scrimStrength={narrow ? 0.94 : 0.92}
         viewRadius={narrow ? 2.1 : 3.1}
