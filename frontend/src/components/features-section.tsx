@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
 const WAVEFORM_BARS = [
   28, 52, 38, 76, 60, 92, 48, 84, 66, 40, 72, 96, 54, 68, 44, 80, 58, 34, 62, 46,
@@ -6,12 +6,12 @@ const WAVEFORM_BARS = [
 ];
 
 const PIPELINE_STAGES = [
-  { step: "01", label: "Project Context", detail: "AST & file graph" },
-  { step: "02", label: "Retrieval", detail: "Relevant symbols" },
-  { step: "03", label: "Context Building", detail: "Grounded window" },
-  { step: "04", label: "Generation", detail: "Targeted sections" },
-  { step: "05", label: "Validation", detail: "Citation check" },
-  { step: "06", label: "Refined Docs", detail: "Ready for review" },
+  { step: "01", label: "Context", detail: "AST graph" },
+  { step: "02", label: "Retrieve", detail: "Key symbols" },
+  { step: "03", label: "Build", detail: "Window" },
+  { step: "04", label: "Generate", detail: "Sections" },
+  { step: "05", label: "Validate", detail: "Citations" },
+  { step: "06", label: "Refine", detail: "Final doc" },
 ] as const;
 
 type DocStyleKey = "google" | "meta" | "custom" | "default";
@@ -63,74 +63,79 @@ const HIERARCHY_LEVELS = [
     level: "Organization",
     space: "Global Engineering Handbook",
     role: "Org Admin",
-    indent: "pl-0",
+    indent: "ps-0",
   },
   {
     level: "Engineering",
     space: "Architecture & RFCs",
     role: "Maintainer",
-    indent: "pl-4 sm:pl-6",
+    indent: "ps-4 sm:ps-6",
   },
   {
     level: "Backend Team",
     space: "Core Services & APIs",
     role: "Editor",
-    indent: "pl-8 sm:pl-12",
+    indent: "ps-8 sm:ps-12",
   },
   {
     level: "Authentication Group",
     space: "Session & Token Flows",
     role: "Owner · Approve",
-    indent: "pl-12 sm:pl-18",
+    indent: "ps-12 sm:ps-18",
   },
 ] as const;
+
+const CARD_SHELL =
+  "overflow-hidden rounded-xl border border-stone-200 bg-[#fbf9f5] dark:border-white/[0.1] dark:bg-[#0a0a0c]";
 
 function VoicePreview() {
   const [voiceMode, setVoiceMode] = useState<VoiceMode>("enhanced");
 
   return (
-    <div className="space-y-3 rounded-xl border border-white/[0.08] bg-[#09090b] p-3.5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="font-mono text-[11px] text-white/45">
+    <div className={CARD_SHELL}>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 px-4 py-3 dark:border-white/[0.08]">
+        <span className="font-mono text-[11px] text-zinc-500 dark:text-white/60">
           Voice capture
         </span>
         <div
           role="tablist"
           aria-label="Voice documentation mode"
-          className="inline-flex rounded-md border border-white/[0.1] bg-black p-0.5"
+          className="inline-flex flex-wrap gap-1 rounded-md border border-zinc-200 bg-zinc-100 p-0.5 dark:border-white/[0.1] dark:bg-black"
         >
           <button
             type="button"
             role="tab"
             aria-selected={voiceMode === "direct"}
             onClick={() => setVoiceMode("direct")}
-            className={`cursor-pointer rounded px-2.5 py-1 text-[11px] font-medium transition-colors ${voiceMode === "direct"
-              ? "bg-white/[0.12] text-white"
-              : "text-white/50 hover:text-white/80"
-              }`}
+            className={`min-h-[32px] cursor-pointer rounded px-3 py-1 text-xs font-medium transition-colors motion-reduce:transition-none ${
+              voiceMode === "direct"
+                ? "bg-white text-zinc-950 shadow-xs dark:bg-white/[0.14] dark:text-white dark:shadow-none"
+                : "text-zinc-600 hover:text-zinc-950 dark:text-white/60 dark:hover:text-white"
+            }`}
           >
-            Direct Transcription
+            Direct transcription
           </button>
           <button
             type="button"
             role="tab"
             aria-selected={voiceMode === "enhanced"}
             onClick={() => setVoiceMode("enhanced")}
-            className={`cursor-pointer rounded px-2.5 py-1 text-[11px] font-medium transition-colors ${voiceMode === "enhanced"
-              ? "bg-white/[0.12] text-white"
-              : "text-white/50 hover:text-white/80"
-              }`}
+            className={`min-h-[32px] cursor-pointer rounded px-3 py-1 text-xs font-medium transition-colors motion-reduce:transition-none ${
+              voiceMode === "enhanced"
+                ? "bg-white text-zinc-950 shadow-xs dark:bg-white/[0.14] dark:text-white dark:shadow-none"
+                : "text-zinc-600 hover:text-zinc-950 dark:text-white/60 dark:hover:text-white"
+            }`}
           >
-            AI-Enhanced
+            Structured doc
           </button>
         </div>
       </div>
 
-      <div className="flex items-center gap-3 rounded-md border border-white/[0.08] bg-black px-3.5 py-2.5">
+      <div className="flex items-center gap-3 border-b border-zinc-200 bg-zinc-50 px-4 py-3 dark:border-white/[0.08] dark:bg-black/50">
         <svg
           aria-hidden="true"
           viewBox="0 0 16 16"
-          className="h-4 w-4 shrink-0 text-white/80"
+          className="h-4 w-4 shrink-0 text-zinc-700 dark:text-white/80"
           fill="none"
           stroke="currentColor"
           strokeWidth="1.5"
@@ -148,47 +153,52 @@ function VoicePreview() {
             <span
               key={idx}
               style={{ height: `${height}%` }}
-              className={`w-1 flex-1 rounded-full ${idx < 14 ? "bg-white/80" : "bg-white/20"
-                }`}
+              className={`w-1 flex-1 rounded-full ${
+                idx < 14
+                  ? "bg-zinc-800 dark:bg-white/80"
+                  : "bg-zinc-300 dark:bg-white/25"
+              }`}
             />
           ))}
         </div>
-        <span className="font-mono text-xs tabular-nums text-white/45">
+        <span className="font-mono text-xs tabular-nums text-zinc-500 dark:text-white/60">
           00:42
         </span>
       </div>
 
-      {voiceMode === "direct" ? (
-        <div className="rounded-md border border-white/[0.08] bg-black p-3.5">
-          <div className="flex items-center justify-between font-mono text-[11px] text-white/45">
-            <span>Direct Transcription</span>
-            <span>Editable before saving</span>
+      <div className="p-4">
+        {voiceMode === "direct" ? (
+          <div className="border-s-2 border-zinc-300 ps-3.5 dark:border-white/25">
+            <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-zinc-500 dark:text-white/55">
+              <span>Direct Transcription</span>
+              <span>Editable before saving</span>
+            </div>
+            <p className="mt-2 text-xs leading-relaxed text-zinc-700 dark:text-white/80">
+              &ldquo;So basically we moved token refresh into edge middleware so
+              if a session expires it retries once before sending back a
+              401.&rdquo;
+            </p>
           </div>
-          <p className="mt-2 text-xs leading-relaxed text-white/75">
-            &ldquo;So basically we moved token refresh into edge middleware so
-            if a session expires it retries once before sending back a
-            401.&rdquo;
-          </p>
-        </div>
-      ) : (
-        <div className="rounded-md border border-white/[0.08] bg-black p-3.5">
-          <div className="flex items-center justify-between font-mono text-[11px] text-white/45">
-            <span>AI-Enhanced Technical Documentation</span>
-            <span>Structured draft</span>
+        ) : (
+          <div className="border-s-2 border-zinc-800 ps-3.5 dark:border-white/50">
+            <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-zinc-500 dark:text-white/55">
+              <span>AI-Enhanced Technical Documentation</span>
+              <span>Structured draft</span>
+            </div>
+            <div className="mt-2 text-sm font-medium text-zinc-950 dark:text-white">
+              Edge Session Refresh Flow
+            </div>
+            <p className="mt-1 text-xs leading-relaxed text-zinc-600 dark:text-white/75">
+              Token renewal executes within edge middleware. Expired access
+              tokens trigger a single silent refresh attempt prior to returning{" "}
+              <code className="font-mono text-[11px] text-zinc-900 dark:text-white/90">
+                401 Unauthorized
+              </code>
+              .
+            </p>
           </div>
-          <div className="mt-2 text-xs font-medium text-white/95">
-            Edge Session Refresh Flow
-          </div>
-          <p className="mt-1 text-xs leading-relaxed text-white/65">
-            Token renewal executes within edge middleware. Expired access tokens
-            trigger a single silent refresh attempt prior to returning{" "}
-            <code className="font-mono text-[11px] text-white/85">
-              401 Unauthorized
-            </code>
-            .
-          </p>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }
@@ -198,36 +208,44 @@ function StandardsPreview() {
   const activeStyle = DOC_STYLES[docStyle];
 
   return (
-    <div className="space-y-3 rounded-xl border border-white/[0.08] bg-[#09090b] p-3.5">
-      <div className="flex flex-wrap gap-1.5">
+    <div className={CARD_SHELL}>
+      <div
+        className="flex flex-wrap gap-1.5 border-b border-zinc-200 px-4 py-3 dark:border-white/[0.08]"
+        role="tablist"
+        aria-label="Documentation style"
+      >
         {(Object.keys(DOC_STYLES) as DocStyleKey[]).map((key) => (
           <button
             key={key}
             type="button"
+            role="tab"
+            aria-selected={docStyle === key}
             onClick={() => setDocStyle(key)}
-            className={`cursor-pointer rounded-md border px-2.5 py-1 text-[11px] transition-colors ${docStyle === key
-              ? "border-white/30 bg-white/[0.1] text-white"
-              : "border-white/[0.08] text-white/50 hover:border-white/20 hover:text-white/80"
-              }`}
+            className={`min-h-[32px] cursor-pointer rounded-md px-3 py-1 text-xs transition-colors motion-reduce:transition-none ${
+              docStyle === key
+                ? "bg-zinc-900 font-medium text-white dark:bg-white/[0.12] dark:text-white"
+                : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950 dark:text-white/60 dark:hover:bg-white/[0.04] dark:hover:text-white"
+            }`}
           >
             {DOC_STYLES[key].label}
           </button>
         ))}
       </div>
 
-      <div className="rounded-md border border-white/[0.08] bg-black p-3.5">
-        <div className="font-mono text-[11px] text-white/40">
+      <div className="p-4">
+        <div className="font-mono text-[11px] text-zinc-500 dark:text-white/55">
           {activeStyle.tag}
         </div>
-        <div className="mt-1.5 text-xs font-medium text-white/95">
+        <div className="mt-2 text-sm font-medium text-zinc-950 dark:text-white">
           {activeStyle.heading}
         </div>
-        <p className="mt-1 text-xs leading-relaxed text-white/60">
+        <p className="mt-1.5 text-xs leading-relaxed text-zinc-600 dark:text-white/75">
           {activeStyle.body}
         </p>
-        <div className="mt-2.5 border-t border-white/[0.06] pt-2 text-[11px] text-white/40">
-          {activeStyle.note}
-        </div>
+      </div>
+
+      <div className="border-t border-zinc-200 bg-zinc-50 px-4 py-2.5 text-[11px] text-zinc-500 dark:border-white/[0.08] dark:bg-black/40 dark:text-white/55">
+        {activeStyle.note}
       </div>
     </div>
   );
@@ -251,30 +269,38 @@ const FEATURES: AccordionFeature[] = [
     description:
       "Context-aware codebase analysis, retrieval, validation, and targeted updates work together to ground documentation in real project context and reduce hallucinations.",
     renderPreview: () => (
-      <div className="grid grid-cols-2 gap-2.5 rounded-xl border border-white/[0.08] bg-[#09090b] p-3.5 sm:grid-cols-3">
-        {PIPELINE_STAGES.map((stage, idx) => (
-          <div
-            key={stage.step}
-            className="rounded-md border border-white/[0.08] bg-black p-3"
-          >
-            <div className="flex items-center justify-between font-mono text-[11px] text-white/40">
-              <span className="tabular-nums">{stage.step}</span>
-              {idx < PIPELINE_STAGES.length - 1 ? (
-                <span aria-hidden="true" className="text-white/25">
-                  →
-                </span>
-              ) : (
-                <span className="text-emerald-400/85">Done</span>
-              )}
+      <div className={CARD_SHELL}>
+        <div className="grid grid-cols-2 divide-y divide-zinc-200 sm:grid-cols-3 sm:divide-x dark:divide-white/[0.08]">
+          {PIPELINE_STAGES.map((stage, idx) => (
+            <div key={stage.step} className="min-w-0 p-3.5">
+              <div className="flex items-center justify-between font-mono text-[11px] text-zinc-500 dark:text-white/55">
+                <span className="tabular-nums">{stage.step}</span>
+                {idx < PIPELINE_STAGES.length - 1 ? (
+                  <span
+                    aria-hidden="true"
+                    className="text-zinc-400 rtl:rotate-180 dark:text-white/35"
+                  >
+                    →
+                  </span>
+                ) : (
+                  <span className="text-zinc-900 dark:text-white/75">
+                    Output
+                  </span>
+                )}
+              </div>
+              <div className="mt-1.5 text-xs font-medium text-zinc-950 dark:text-white">
+                {stage.label}
+              </div>
+              <div className="mt-0.5 text-[11px] text-zinc-600 dark:text-white/60">
+                {stage.detail}
+              </div>
             </div>
-            <div className="mt-1.5 text-xs font-medium text-white/90">
-              {stage.label}
-            </div>
-            <div className="mt-0.5 text-[11px] text-white/45">
-              {stage.detail}
-            </div>
-          </div>
-        ))}
+          ))}
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200 bg-zinc-50 px-4 py-2.5 font-mono text-[11px] text-zinc-500 dark:border-white/[0.08] dark:bg-black/40 dark:text-white/55">
+          <span>Grounded across 14 symbols</span>
+          <span>Targeted section output</span>
+        </div>
       </div>
     ),
   },
@@ -295,24 +321,28 @@ const FEATURES: AccordionFeature[] = [
     description:
       "Connect repositories to detect relevant code changes, identify affected docs, and review proposed updates before syncing approved changes back.",
     renderPreview: () => (
-      <div className="space-y-2.5 rounded-xl border border-white/[0.08] bg-[#09090b] p-3.5 font-mono text-xs">
-        <div className="flex items-center justify-between text-[11px] text-white/50">
-          <span>org/core-api · main</span>
-          <span className="text-white/70">Commit 8f3a21</span>
+      <div className={`${CARD_SHELL} font-mono text-xs`}>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 px-4 py-3 text-[11px] dark:border-white/[0.08]">
+          <span className="text-zinc-900 dark:text-white/85">
+            org/core-api · main
+          </span>
+          <span className="text-zinc-500 dark:text-white/55">
+            Commit 8f3a21 · src/auth/jwt.ts
+          </span>
         </div>
-        <div className="rounded-md border border-white/[0.08] bg-black px-3 py-2 text-[11px] text-white/65">
-          Detected change in{" "}
-          <span className="text-white/90">src/auth/jwt.ts</span>
-        </div>
-        <div className="space-y-1 rounded-md border border-white/[0.08] bg-black p-2.5 text-[11px]">
-          <div className="text-red-300/80">- Session TTL: 60m</div>
-          <div className="text-emerald-300/85">
+        <div className="divide-y divide-zinc-200 bg-zinc-50 text-[11px] dark:divide-white/[0.06] dark:bg-black/40">
+          <div className="bg-red-50 px-4 py-2 text-red-700 dark:bg-red-500/[0.07] dark:text-red-300">
+            - Session TTL: 60m
+          </div>
+          <div className="bg-emerald-50 px-4 py-2 text-emerald-700 dark:bg-emerald-500/[0.07] dark:text-emerald-300">
             + Session TTL: 15m (edge refresh)
           </div>
         </div>
-        <div className="flex items-center justify-between pt-0.5 text-[11px] text-white/45">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200 px-4 py-2.5 text-[11px] text-zinc-600 dark:border-white/[0.08] dark:text-white/60">
           <span>docs/auth.md</span>
-          <span className="text-white/75">Review &amp; sync to repo</span>
+          <span className="text-zinc-900 dark:text-white/85">
+            Review &amp; sync to repo
+          </span>
         </div>
       </div>
     ),
@@ -334,53 +364,53 @@ const FEATURES: AccordionFeature[] = [
     description:
       "Work together in a shared web workspace with collaborative editing, inline comments, review workflows, and full revision history.",
     renderPreview: () => (
-      <div className="rounded-xl border border-white/[0.08] bg-[#09090b] p-3.5">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] pb-3">
-          <div className="flex items-center gap-2">
-            <span className="font-mono text-xs text-white/85">
+      <div className={CARD_SHELL}>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 px-4 py-3 dark:border-white/[0.08]">
+          <div className="flex items-center gap-2.5">
+            <span className="font-mono text-xs text-zinc-900 dark:text-white/90">
               api-gateway.md
             </span>
-            <span className="font-mono text-[11px] tabular-nums text-white/40">
+            <span className="font-mono text-[11px] tabular-nums text-zinc-500 dark:text-white/55">
               v4.2 · 12m ago
             </span>
           </div>
           <div className="flex items-center gap-2">
-            <div className="flex -space-x-1.5">
-              <span className="flex h-6 w-6 items-center justify-center rounded-full border border-black bg-white/15 font-mono text-[11px] text-white">
+            <div className="flex -space-x-1.5" aria-hidden="true">
+              <span className="flex h-6 w-6 items-center justify-center rounded-full border border-white bg-zinc-900 font-mono text-[11px] text-white dark:border-[#0a0a0c] dark:bg-white/15">
                 AK
               </span>
-              <span className="flex h-6 w-6 items-center justify-center rounded-full border border-black bg-white/10 font-mono text-[11px] text-white/90">
+              <span className="flex h-6 w-6 items-center justify-center rounded-full border border-white bg-zinc-700 font-mono text-[11px] text-white dark:border-[#0a0a0c] dark:bg-white/10 dark:text-white/90">
                 MR
               </span>
-              <span className="flex h-6 w-6 items-center justify-center rounded-full border border-black bg-white/[0.07] font-mono text-[11px] text-white/80">
+              <span className="flex h-6 w-6 items-center justify-center rounded-full border border-white bg-zinc-500 font-mono text-[11px] text-white dark:border-[#0a0a0c] dark:bg-white/[0.07] dark:text-white/85">
                 JL
               </span>
             </div>
-            <span className="font-mono text-[11px] text-white/50">
+            <span className="font-mono text-[11px] text-zinc-500 dark:text-white/60">
               MR editing §2
             </span>
           </div>
         </div>
 
-        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-12">
-          <div className="space-y-1.5 rounded-md border border-white/[0.08] bg-black p-3 text-xs sm:col-span-7">
-            <div className="font-medium text-white/90">
+        <div className="grid grid-cols-1 divide-y divide-zinc-200 sm:grid-cols-12 sm:divide-x sm:divide-y-0 dark:divide-white/[0.08]">
+          <div className="space-y-1.5 p-4 text-xs sm:col-span-7">
+            <div className="font-medium text-zinc-950 dark:text-white">
               Rate Limiting &amp; Retries
             </div>
-            <p className="leading-relaxed text-white/60">
+            <p className="leading-relaxed text-zinc-600 dark:text-white/70">
               Gateway routes enforce per-tenant token buckets.{" "}
-              <span className="border-b border-white/35 bg-white/[0.06] px-1 text-white/90">
+              <span className="border-b border-zinc-400 bg-zinc-100 px-1 text-zinc-950 dark:border-white/40 dark:bg-white/[0.08] dark:text-white">
                 Webhook workers bypass IP limits
               </span>{" "}
               via an internal queue.
             </p>
           </div>
-          <div className="rounded-md border border-white/[0.08] bg-black p-3 text-xs sm:col-span-5">
-            <div className="flex items-center justify-between font-mono text-[11px] text-white/45">
+          <div className="bg-zinc-50 p-4 text-xs sm:col-span-5 dark:bg-black/35">
+            <div className="flex items-center justify-between font-mono text-[11px] text-zinc-500 dark:text-white/55">
               <span>JL · Comment</span>
               <span>Review</span>
             </div>
-            <p className="mt-1.5 leading-relaxed text-white/70">
+            <p className="mt-1.5 leading-relaxed text-zinc-700 dark:text-white/80">
               Added backoff cap details for retry bursts. Ready to approve.
             </p>
           </div>
@@ -396,23 +426,30 @@ const FEATURES: AccordionFeature[] = [
     description:
       "Mirror your organization's structure across departments, teams, and subgroups. Assign documentation ownership and role-based permissions at every level.",
     renderPreview: () => (
-      <div className="space-y-2 rounded-xl border border-white/[0.08] bg-[#09090b] p-3.5">
+      <div
+        className={`${CARD_SHELL} divide-y divide-zinc-200 dark:divide-white/[0.08]`}
+      >
         {HIERARCHY_LEVELS.map((node) => (
-          <div key={node.level} className={node.indent}>
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-white/[0.08] bg-black px-3 py-2 text-xs">
-              <div className="flex items-center gap-2">
-                <span
-                  aria-hidden="true"
-                  className="h-1.5 w-1.5 rounded-full bg-white/45"
-                />
-                <span className="font-medium text-white/90">{node.level}</span>
-                <span className="text-white/40">·</span>
-                <span className="text-white/55">{node.space}</span>
-              </div>
-              <span className="rounded border border-white/[0.08] px-2 py-0.5 font-mono text-[11px] text-white/60">
-                {node.role}
+          <div
+            key={node.level}
+            className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-xs"
+          >
+            <div className={`flex flex-wrap items-center gap-2 ${node.indent}`}>
+              <span
+                aria-hidden="true"
+                className="h-1.5 w-1.5 rounded-full bg-zinc-400 dark:bg-white/50"
+              />
+              <span className="font-medium text-zinc-950 dark:text-white">
+                {node.level}
+              </span>
+              <span className="text-zinc-400 dark:text-white/45">·</span>
+              <span className="text-zinc-600 dark:text-white/65">
+                {node.space}
               </span>
             </div>
+            <span className="font-mono text-[11px] text-zinc-500 dark:text-white/60">
+              {node.role}
+            </span>
           </div>
         ))}
       </div>
@@ -422,18 +459,52 @@ const FEATURES: AccordionFeature[] = [
 
 export function FeaturesSection() {
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
+  const triggerRefs = useRef<Array<HTMLButtonElement | null>>([]);
+
+  function handleTriggerKeyDown(
+    event: KeyboardEvent<HTMLButtonElement>,
+    index: number
+  ) {
+    const count = FEATURES.length;
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      const next = (index + 1) % count;
+      setActiveIndex(next);
+      triggerRefs.current[next]?.focus();
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      const prev = (index - 1 + count) % count;
+      setActiveIndex(prev);
+      triggerRefs.current[prev]?.focus();
+    } else if (event.key === "Home") {
+      event.preventDefault();
+      setActiveIndex(0);
+      triggerRefs.current[0]?.focus();
+    } else if (event.key === "End") {
+      event.preventDefault();
+      const last = count - 1;
+      setActiveIndex(last);
+      triggerRefs.current[last]?.focus();
+    } else if (event.key === "Escape") {
+      setActiveIndex(null);
+    }
+  }
 
   return (
     <section
       id="features"
-      className="relative z-10 border-t border-white/[0.08] bg-black px-6 py-24 sm:px-10 md:py-32 lg:px-20"
+      aria-labelledby="features-heading"
+      className="relative z-10 bg-[#f6f3ec] px-6 py-24 sm:px-10 md:py-32 lg:px-20 dark:bg-black"
     >
       <div className="mx-auto max-w-6xl">
         <div className="max-w-2xl">
-          <h2 className="text-3xl font-light leading-[1.12] tracking-[-0.025em] text-white sm:text-4xl lg:text-[2.75rem]">
-            Documentation, reimagined for modern engineering teams
+          <h2
+            id="features-heading"
+            className="text-3xl font-light leading-[1.12] tracking-[-0.025em] text-zinc-950 sm:text-4xl lg:text-[2.75rem] dark:text-white"
+          >
+            Documentation built for modern engineering teams
           </h2>
-          <p className="mt-5 text-base leading-relaxed text-white/60 sm:text-[1.05rem]">
+          <p className="mt-5 text-base leading-relaxed text-zinc-600 sm:text-[1.05rem] dark:text-white/70">
             From intelligent documentation pipelines to effortless
             collaboration, Chronodoc helps teams create accurate, consistent and
             continuously evolving technical knowledge.
@@ -442,57 +513,66 @@ export function FeaturesSection() {
 
         <div
           onMouseLeave={() => setActiveIndex(null)}
-          className="mt-12 divide-y divide-white/[0.08] border-y border-white/[0.08]"
+          className="mt-12 divide-y divide-zinc-200 border-y border-zinc-200 dark:divide-white/[0.08] dark:border-white/[0.08]"
         >
           {FEATURES.map((feature, index) => {
             const isActive = index === activeIndex;
+            const triggerId = `${feature.id}-trigger`;
+            const panelId = `${feature.id}-panel`;
+
             return (
               <div
                 key={feature.id}
                 onMouseEnter={() => setActiveIndex(index)}
-                className={`px-4 -mx-4 py-5 transition-colors duration-150 ${
-                  isActive ? "bg-white/[0.025]" : "hover:bg-white/[0.015]"
-                }`}
+                className="py-5"
               >
                 <button
+                  ref={(el) => {
+                    triggerRefs.current[index] = el;
+                  }}
+                  id={triggerId}
                   type="button"
                   aria-expanded={isActive}
+                  aria-controls={panelId}
                   onClick={() =>
                     setActiveIndex((prev) => (prev === index ? null : index))
                   }
                   onFocus={() => setActiveIndex(index)}
-                  className="flex w-full cursor-pointer items-center justify-between gap-4 text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white/40"
+                  onKeyDown={(e) => handleTriggerKeyDown(e, index)}
+                  className="flex min-h-[44px] w-full cursor-pointer items-center justify-between gap-4 text-start focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-zinc-400 dark:focus-visible:outline-white/50"
                 >
-                  <div className="flex items-baseline gap-4">
+                  <div className="flex min-w-0 items-baseline gap-4">
                     <span
-                      className={`w-6 shrink-0 font-mono text-xs tabular-nums transition-colors duration-150 ${
-                        isActive ? "text-white/85" : "text-white/35"
+                      className={`w-6 shrink-0 font-mono text-xs tabular-nums transition-colors duration-150 motion-reduce:transition-none ${
+                        isActive
+                          ? "text-zinc-950 dark:text-white/90"
+                          : "text-zinc-400 dark:text-white/50"
                       }`}
                     >
                       {feature.num}
                     </span>
                     <span
-                      className={`text-lg font-medium transition-colors duration-150 sm:text-xl ${
+                      className={`text-lg font-medium transition-colors duration-150 motion-reduce:transition-none sm:text-xl ${
                         isActive
-                          ? "text-white"
-                          : "text-white/70 hover:text-white"
+                          ? "text-zinc-950 dark:text-white"
+                          : "text-zinc-700 hover:text-zinc-950 dark:text-white/75 dark:hover:text-white"
                       }`}
                     >
                       {feature.title}
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-4">
-                    <span className="hidden font-mono text-[11px] text-white/40 sm:inline">
+                  <div className="flex shrink-0 items-center gap-4">
+                    <span className="hidden font-mono text-[11px] text-zinc-500 sm:inline dark:text-white/55">
                       {feature.category}
                     </span>
                     <svg
                       aria-hidden="true"
                       viewBox="0 0 16 16"
-                      className={`h-4 w-4 shrink-0 transition-transform duration-150 ${
+                      className={`h-4 w-4 shrink-0 transition-transform duration-150 motion-reduce:transition-none ${
                         isActive
-                          ? "rotate-45 text-white/80"
-                          : "text-white/35"
+                          ? "rotate-45 text-zinc-950 dark:text-white/90"
+                          : "text-zinc-400 dark:text-white/50"
                       }`}
                       fill="none"
                       stroke="currentColor"
@@ -506,15 +586,20 @@ export function FeaturesSection() {
                 </button>
 
                 <div
-                  className={`grid transition-[grid-template-rows,opacity] duration-150 ease-out ${
+                  id={panelId}
+                  role="region"
+                  aria-labelledby={triggerId}
+                  aria-hidden={!isActive}
+                  inert={isActive ? undefined : true}
+                  className={`grid transition-[grid-template-rows,opacity] duration-150 ease-out motion-reduce:transition-none ${
                     isActive
                       ? "grid-rows-[1fr] opacity-100"
                       : "grid-rows-[0fr] opacity-0"
                   }`}
                 >
                   <div className="overflow-hidden">
-                    <div className="grid grid-cols-1 items-start gap-6 pt-4 pb-1 sm:pl-10 lg:grid-cols-12 lg:gap-8">
-                      <p className="text-sm leading-relaxed text-white/60 lg:col-span-5">
+                    <div className="grid grid-cols-1 items-start gap-6 pt-4 pb-1 sm:ps-10 lg:grid-cols-12 lg:gap-8">
+                      <p className="text-sm leading-relaxed text-zinc-600 lg:col-span-5 dark:text-white/70">
                         {feature.description}
                       </p>
                       <div className="lg:col-span-7">

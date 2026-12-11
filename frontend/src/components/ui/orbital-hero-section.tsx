@@ -43,6 +43,7 @@ export interface OrbitalHeroSectionProps
   interactive?: boolean;
   paused?: boolean;
   sunColor?: string;
+  theme?: "dark" | "light";
   children?: React.ReactNode;
 }
 
@@ -134,22 +135,24 @@ export function OrbitalHeroSection({
   interactive = true,
   paused = false,
   sunColor = "#FFF2CC",
+  theme = "dark",
   className = "",
   children,
   ...rest
 }: OrbitalHeroSectionProps) {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const redrawRef = useRef<(() => void) | null>(null);
 
   const props = useRef({
     planets, yearSeconds, trailYears, compress, maxTurns, planeSpread, eccentricity, alignToCourse, driftSpeed, apex,
     viewRadius, tilt, spin, roll, lead, focus, scrim, scrimStrength, starCount, glow, showOrbits, showSunTrack,
-    interactive, paused, sunColor,
+    interactive, paused, sunColor, theme,
   });
   props.current = {
     planets, yearSeconds, trailYears, compress, maxTurns, planeSpread, eccentricity, alignToCourse, driftSpeed, apex,
     viewRadius, tilt, spin, roll, lead, focus, scrim, scrimStrength, starCount, glow, showOrbits, showSunTrack,
-    interactive, paused, sunColor,
+    interactive, paused, sunColor, theme,
   };
 
   useEffect(() => {
@@ -440,10 +443,27 @@ export function OrbitalHeroSection({
     }
     function onLeave() { pointerX = 0; pointerY = 0; }
 
-    function drawSun(k: number, t: number) {
-      const [r, g, b] = parseRGB(props.current.sunColor);
+    function drawSun(k: number, t: number, isLight: boolean) {
+      const [r, g, b] = isLight ? [217, 119, 6] : parseRGB(props.current.sunColor);
       const pulse = 1 + Math.sin(t * 2.1) * 0.02;
       const R = Math.max(5, Math.min(width, height) * 0.013) * pulse;
+
+      if (isLight) {
+        const outer = ctx!.createRadialGradient(cx, cy, 0, cx, cy, R * 4);
+        outer.addColorStop(0, `rgba(${r},${g},${b},${0.26 * k})`);
+        outer.addColorStop(0.5, `rgba(245,158,11,${0.09 * k})`);
+        outer.addColorStop(1, "rgba(245,158,11,0)");
+        ctx!.fillStyle = outer;
+        ctx!.beginPath();
+        ctx!.arc(cx, cy, R * 4, 0, TAU);
+        ctx!.fill();
+
+        ctx!.fillStyle = `rgb(${r},${g},${b})`;
+        ctx!.beginPath();
+        ctx!.arc(cx, cy, R, 0, TAU);
+        ctx!.fill();
+        return;
+      }
 
       const haze = ctx!.createRadialGradient(cx, cy, 0, cx, cy, R * 14);
       haze.addColorStop(0, `rgba(${r},${g},${b},${0.05 * k})`);
@@ -482,6 +502,7 @@ export function OrbitalHeroSection({
 
     function render(t: number) {
       const C = props.current;
+      const isLight = C.theme === "light";
       const k = C.glow;
       layout();
       syncElements();
@@ -505,9 +526,9 @@ export function OrbitalHeroSection({
       }
 
       ctx!.globalCompositeOperation = "source-over";
-      ctx!.fillStyle = "#000000";
+      ctx!.fillStyle = isLight ? "#f6f3ec" : "#000000";
       ctx!.fillRect(0, 0, width, height);
-      ctx!.globalCompositeOperation = "lighter";
+      ctx!.globalCompositeOperation = isLight ? "source-over" : "lighter";
 
       const dRef = D_NEAR * 3.3;
       const left = -width * 0.12;
@@ -536,9 +557,19 @@ export function OrbitalHeroSection({
         let a = (0.2 + sMag[s] * 1.05) * Math.pow(dRef / P.depth, 0.8) * near * far;
         if (a <= 0.012) continue;
         a *= 0.82 + 0.18 * Math.sin(t * 9 + sPhase[s]);
-        const col = sTint[s] === 1 ? "175,205,255" : sTint[s] === 2 ? "255,214,170" : "255,255,255";
+        const col = isLight
+          ? sTint[s] === 1
+            ? "37,99,235"
+            : sTint[s] === 2
+              ? "180,83,9"
+              : "24,24,27"
+          : sTint[s] === 1
+            ? "175,205,255"
+            : sTint[s] === 2
+              ? "255,214,170"
+              : "255,255,255";
         const size = Math.min(2.3, 0.55 + sMag[s] * 1.5 * Math.pow(dRef / P.depth, 0.5));
-        ctx!.fillStyle = `rgba(${col},${Math.min(1, a).toFixed(3)})`;
+        ctx!.fillStyle = `rgba(${col},${Math.min(1, isLight ? a * 0.32 : a).toFixed(3)})`;
         if (size < 1.05) {
           ctx!.fillRect(P.x, P.y, size, size);
         } else {
@@ -555,9 +586,15 @@ export function OrbitalHeroSection({
         project(-DIR.x * back, -DIR.y * back, -DIR.z * back);
         if (P.ok) {
           const grad = ctx!.createLinearGradient(hx, hy, P.x, P.y);
-          grad.addColorStop(0, `rgba(255,246,214,${k})`);
-          grad.addColorStop(0.45, `rgba(255,206,110,${0.55 * k})`);
-          grad.addColorStop(1, "rgba(255,180,80,0)");
+          if (isLight) {
+            grad.addColorStop(0, `rgba(180,83,9,${0.75 * k})`);
+            grad.addColorStop(0.5, `rgba(217,119,6,${0.3 * k})`);
+            grad.addColorStop(1, "rgba(217,119,6,0)");
+          } else {
+            grad.addColorStop(0, `rgba(255,246,214,${k})`);
+            grad.addColorStop(0.45, `rgba(255,206,110,${0.55 * k})`);
+            grad.addColorStop(1, "rgba(255,180,80,0)");
+          }
           ctx!.strokeStyle = grad;
           ctx!.lineCap = "round";
           ctx!.beginPath();
@@ -603,7 +640,10 @@ export function OrbitalHeroSection({
       const shots: Shot[] = [];
 
       for (const el of elems) {
-        const [r, g, b] = el.rgb;
+        const [rawR, rawG, rawB] = el.rgb;
+        const r = isLight ? Math.round(rawR * 0.58) : rawR;
+        const g = isLight ? Math.round(rawG * 0.58) : rawG;
+        const b = isLight ? Math.round(rawB * 0.65) : rawB;
         const bright = (el.p.glow ?? 1) * k;
         const span = Math.min(C.trailYears, C.maxTurns * el.period);
         const turns = span / el.period;
@@ -668,6 +708,14 @@ export function OrbitalHeroSection({
         const size = o.el.p.size * depth * sizeScale;
         const bright = (o.el.p.glow ?? 1) * k;
         const R = size * 3.3;
+        if (isLight) {
+          const [rawR, rawG, rawB] = o.el.rgb;
+          ctx!.fillStyle = `rgb(${Math.round(rawR * 0.58)},${Math.round(rawG * 0.58)},${Math.round(rawB * 0.65)})`;
+          ctx!.beginPath();
+          ctx!.arc(o.x, o.y, size * 0.55, 0, TAU);
+          ctx!.fill();
+          return;
+        }
         ctx!.globalAlpha = Math.min(1, 0.9 * bright);
         ctx!.drawImage(glowSprite(o.el.p.color), o.x - R, o.y - R, R * 2, R * 2);
         ctx!.globalAlpha = 1;
@@ -679,7 +727,7 @@ export function OrbitalHeroSection({
 
       let idx = 0;
       while (idx < shots.length && shots[idx].depth > camDist) drawShot(shots[idx++]);
-      drawSun(k, t);
+      drawSun(k, t, isLight);
       while (idx < shots.length) drawShot(shots[idx++]);
 
       ctx!.globalCompositeOperation = "source-over";
@@ -692,9 +740,10 @@ export function OrbitalHeroSection({
           : C.scrim === "top" ? ctx!.createLinearGradient(0, 0, 0, height)
           : ctx!.createLinearGradient(0, height, 0, 0);
         // Sample 12 stops for a smooth falloff without visible vertical banding
+        const scrimRGB = isLight ? "246,243,236" : "0,0,0";
         for (let q = 0; q <= 12; q++) {
           const x = q / 12;
-          g.addColorStop(x, `rgba(0,0,0,${(s * Math.pow(1 - x, 2.4)).toFixed(4)})`);
+          g.addColorStop(x, `rgba(${scrimRGB},${(s * Math.pow(1 - x, 2.4)).toFixed(4)})`);
         }
         ctx!.fillStyle = g;
         ctx!.fillRect(0, 0, width, height);
@@ -715,6 +764,7 @@ export function OrbitalHeroSection({
 
     resize();
     render(years);
+    redrawRef.current = () => render(years);
     if (!reduced) raf = requestAnimationFrame(tick);
 
     const ro = new ResizeObserver(() => {
@@ -736,6 +786,7 @@ export function OrbitalHeroSection({
 
     return () => {
       running = false;
+      redrawRef.current = null;
       cancelAnimationFrame(raf);
       ro.disconnect();
       io.disconnect();
@@ -745,10 +796,14 @@ export function OrbitalHeroSection({
     };
   }, []);
 
+  useEffect(() => {
+    redrawRef.current?.();
+  }, [theme]);
+
   return (
     <div
       ref={hostRef}
-      className={`relative isolate h-full w-full overflow-hidden bg-black ${className}`}
+      className={`relative isolate h-full w-full overflow-hidden bg-[#f6f3ec] dark:bg-black ${className}`}
       {...rest}
     >
       <canvas ref={canvasRef} aria-hidden="true" className="absolute inset-0 h-full w-full" />

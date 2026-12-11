@@ -3,7 +3,17 @@
 import { useEffect, useState } from "react";
 import { FeaturesSection } from "@/components/features-section";
 import { Navbar } from "@/components/navbar";
+import { PrivateRepoSection } from "@/components/private-repo-section";
 import { OrbitalHeroSection } from "@/components/ui/orbital-hero-section";
+
+type Theme = "dark" | "light";
+
+function getInitialTheme(): Theme {
+  if (typeof window === "undefined") return "dark";
+  const stored = window.localStorage.getItem("chronodoc-theme");
+  if (stored === "light" || stored === "dark") return stored;
+  return "dark";
+}
 
 // Tracks narrow viewport breakpoint for responsive hero layout
 function useNarrow(query = "(max-width: 767px)") {
@@ -20,12 +30,24 @@ function useNarrow(query = "(max-width: 767px)") {
 
 export default function App() {
   const narrow = useNarrow();
+  const [theme, setTheme] = useState<Theme>(getInitialTheme);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle("dark", theme === "dark");
+    window.localStorage.setItem("chronodoc-theme", theme);
+  }, [theme]);
 
   return (
-    <main className="min-h-screen bg-black text-white">
-      <Navbar />
-      <section className="relative min-h-[100svh] w-full md:min-h-screen">
+    <main className="min-h-screen bg-[#f6f3ec] text-zinc-950 dark:bg-black dark:text-white">
+      <Navbar
+        theme={theme}
+        onToggleTheme={() =>
+          setTheme((prev) => (prev === "dark" ? "light" : "dark"))
+        }
+      />
+      <section className="relative min-h-[100svh] w-full bg-[#f6f3ec] md:min-h-screen dark:bg-black">
         <OrbitalHeroSection
+          theme={theme}
           focus={narrow ? [0.5, 0.86] : [0.74, 0.48]}
           scrim={narrow ? "top" : "left"}
           scrimStrength={narrow ? 0.94 : 0.92}
@@ -35,13 +57,13 @@ export default function App() {
         >
           <div className="flex h-full min-h-[100svh] items-start px-6 pt-20 sm:px-10 md:min-h-screen md:items-center md:pt-12 lg:px-20">
             <div className="max-w-[34rem] md:ml-15 md:-mt-5">
-              <h1 className="text-[2.5rem] font-light leading-[1.05] tracking-[-0.03em] text-white sm:text-6xl lg:text-[4.25rem]">
+              <h1 className="text-[2.5rem] font-light leading-[1.05] tracking-[-0.03em] text-zinc-950 sm:text-6xl lg:text-[4.25rem] dark:text-white">
                 Code changes.
                 <br />
                 Docs follow.
               </h1>
 
-              <p className="mt-6 max-w-md text-[0.95rem] leading-relaxed text-white/60 md:mt-7">
+              <p className="mt-6 max-w-md text-[0.95rem] leading-relaxed text-zinc-600 md:mt-7 dark:text-white/60">
                 Chronodoc tracks your repository and updates the docs
                 automatically, in a shared workspace your whole team can edit
                 together.
@@ -60,6 +82,7 @@ export default function App() {
         </OrbitalHeroSection>
       </section>
       <FeaturesSection />
+      <PrivateRepoSection />
     </main>
   );
 }
