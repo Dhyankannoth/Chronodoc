@@ -1,0 +1,33 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+html,
+body {
+  background-color: #f6f3ec;
+  color: #09090b;
+}
+
+html.dark,
+html.dark body {
+  background-color: #000000;
+  color: #ffffff;
+}
+
+@keyframes code-wall-scroll {
+  0% {
+    transform: translateY(0);
+  }
+  100% {
+    transform: translateY(-50%);
+  }
+}
+
+.animate-code-wall {
+  animation: code-wall-scroll 26s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-code-wall {
+    animation: none;
+  }
+}
