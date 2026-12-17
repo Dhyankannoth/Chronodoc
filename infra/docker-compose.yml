@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg18
+    container_name: chronodocs-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: chronodocs
+      POSTGRES_PASSWORD: chronodocs_dev_password
+      POSTGRES_DB: chronodocs
+    ports:
+      - "5433:5432"
+    volumes:
+      - chronodocs_pg18_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U chronodocs -d chronodocs"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  chronodocs_pg18_data:
