@@ -10,6 +10,7 @@ const NAV_ITEMS = [
 interface NavbarProps {
   theme: "dark" | "light";
   onToggleTheme: () => void;
+  onNavigate?: (path: string) => void;
 }
 
 function ThemeToggleButton({
@@ -59,7 +60,7 @@ function ThemeToggleButton({
   );
 }
 
-export function Navbar({ theme, onToggleTheme }: NavbarProps) {
+export function Navbar({ theme, onToggleTheme, onNavigate }: NavbarProps) {
   const [menuOpen, setMenuOpen] = useState(false);
 
   return (
@@ -68,6 +69,7 @@ export function Navbar({ theme, onToggleTheme }: NavbarProps) {
         <div className="flex items-center gap-10 md:ml-5">
           <button
             type="button"
+            onClick={() => onNavigate?.("/")}
             className="flex cursor-pointer items-center gap-2.5 rounded-md text-sm font-medium text-zinc-950 transition-colors hover:text-zinc-700 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-zinc-400 dark:text-white dark:hover:text-white/80 dark:focus-visible:outline-white/40"
           >
             <svg
@@ -99,6 +101,7 @@ export function Navbar({ theme, onToggleTheme }: NavbarProps) {
           <ThemeToggleButton theme={theme} onToggleTheme={onToggleTheme} />
           <button
             type="button"
+            onClick={() => onNavigate?.("/login")}
             className="cursor-pointer rounded-full bg-[linear-gradient(115deg,#8f0000_0%,#5c0048_38%,#0d0038_65%,#0008c4_100%)] px-5 py-2 text-sm font-semibold text-white shadow-[0_0_14px_rgba(143,0,0,0.35),0_0_18px_rgba(0,8,196,0.25)] transition hover:brightness-115 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-zinc-400 dark:focus-visible:outline-white/40"
           >
             Sign in
@@ -156,7 +159,10 @@ export function Navbar({ theme, onToggleTheme }: NavbarProps) {
           <div className="mt-4 border-t border-zinc-200 pt-4 dark:border-white/[0.08]">
             <button
               type="button"
-              onClick={() => setMenuOpen(false)}
+              onClick={() => {
+                setMenuOpen(false);
+                onNavigate?.("/login");
+              }}
               className="cursor-pointer rounded-full bg-[linear-gradient(115deg,#8f0000_0%,#5c0048_38%,#0d0038_65%,#0008c4_100%)] px-5 py-2 text-sm font-semibold text-white shadow-[0_0_14px_rgba(143,0,0,0.35),0_0_18px_rgba(0,8,196,0.25)] transition hover:brightness-115"
             >
               Sign in
