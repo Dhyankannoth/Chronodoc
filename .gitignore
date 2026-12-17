@@ -1,1 +1,25 @@
+# Local docs
 /docs
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# Node / Frontend
+node_modules/
+frontend/dist/
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+
+/AI_docs
